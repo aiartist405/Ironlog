@@ -73,7 +73,8 @@ object IronWidgets {
         val goal = j?.optInt("goal", 3)?.coerceAtLeast(1) ?: 3
         val count = if (stale) 0 else j!!.optInt("count")
         val days = DoubleArray(7).also { arr ->
-            if (!stale) j!!.optJSONArray("days")?.let { a -> for (i in 0 until minOf(7, a.length())) arr[i] = a.optDouble(i) } }
+            val a = if (stale) null else j?.optJSONArray("days")
+            if (a != null) for (i in 0 until minOf(7, a.length())) arr[i] = a.optDouble(i)
         }
         val streak: Int = when {
             j == null -> 0
