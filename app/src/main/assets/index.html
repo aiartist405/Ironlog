@@ -977,7 +977,42 @@ if(A())tab='workout';
 render();
 initDb();
 if(typeof claude==='undefined'&&!window.IronlogApp&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- home-screen widgets (Android app only) ---------- */
+(function(){
+  if(!window.IronlogApp||!window.IronlogApp.widget)return;
+  function prText(p){try{const s=p.s;return p.name+' · '+(s.w>0?fw(s.w)+' '+U()+' × '+s.r:s.t?Math.round(s.t/60)+' min':(s.r||0)+' reps')}catch(e){return p.name}}
+  function latestPr(){for(const w of sorted())for(const e of w.exercises)for(const s of e.sets)if(s.done&&s.pr&&s.pr.length)return{name:exById(e.exId).name,s,when:w.start};return null}
+  function data(){
+    const W=weekData(0),st=streak(),goal=S.profile.settings.goal,a=A();
+    let next=null;try{const o=suggestions()[0];if(o)next={title:o.title,why:o.why,mins:o.mins,items:o.items.slice(0,4).map(i=>exById(i.exId).name)}}catch(e){}
+    let tip=null;try{const ad=advise(W,weekData(-1),0).find(x=>x.k!=='good')||advise(W,weekData(-1),0)[0];if(ad)tip={h:ad.h,b:ad.b}}catch(e){}
+    const wp=W.prs.slice().sort((x,y)=>y.when-x.when)[0],lp=wp||latestPr();
+    const last=sorted()[0];
+    return{v:1,at:Date.now(),ws:W.ws,we:W.we,goal,count:W.count,streak:st.n,thisMet:st.thisMet,days:W.days,
+      vol:W.count?fvol(W.vol)+' '+U():'',sets:W.sets,mins:Math.round(W.dur/60000),cardio:W.cmin,
+      active:a?{name:a.name,start:a.start}:null,next,tip,
+      pr:lp?{text:prText(lp),when:lp.when}:null,
+      last:last?{name:last.name,when:last.start}:null}
+  }
+  let t=null;
+  function push(){clearTimeout(t);t=setTimeout(()=>{try{window.IronlogApp.widget(JSON.stringify(data()))}catch(e){console.warn(e)}},400)}
+  const c0=commit;commit=function(){const r=c0.apply(this,arguments);push();return r};
+  window.__ironWidgetPush=push;
+  /* Widget taps: 'next' starts the suggested workout (or resumes one in progress), 'empty' starts a blank one */
+  window.__ironStart=function(kind){
+    try{closeSheet()}catch(e){}
+    if(A()){tab='workout';render();scrollTo(0,0);return}
+    if(kind==='empty'){startWorkout(null);return}
+    const o=suggestions()[0];
+    if(!o){startWorkout(null);return}
+    startWorkout({name:o.title,focus:o.focus,items:o.items.map(x=>({exId:x.exId,sets:x.sets})).concat(o.cardio&&o.cardio.id?[{exId:o.cardio.id,sets:1,t:o.cardio.m*60}]:[])});
+  };
+  push();
+})();
+
 }
 </script>
+
 </body>
 </html>

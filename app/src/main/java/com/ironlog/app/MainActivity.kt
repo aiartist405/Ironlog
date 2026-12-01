@@ -31,6 +31,8 @@ class MainActivity : Activity() {
     }
 
     private lateinit var web: WebView
+    private var pageReady = false
+    private var pendingAction: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +78,11 @@ class MainActivity : Activity() {
                 }
             }
 
+            override fun onPageFinished(view: WebView, url: String?) {
+                pageReady = true
+                runPending()
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 if (url.host == HOST) return false
@@ -87,7 +94,35 @@ class MainActivity : Activity() {
             }
         }
 
+        pendingAction = intent?.getStringExtra("widget_action")
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START)
+    }
+
+    /** A widget was tapped while Ironlog was already open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra("widget_action")?.let {
+            pendingAction = it
+            runPending()
+        }
+    }
+
+    private fun runPending() {
+        val a = pendingAction ?: return
+        if (!pageReady) return
+        pendingAction = null
+        if (a == "open") {
+            web.evaluateJavascript("window.__ironWidgetPush && window.__ironWidgetPush()", null)
+        } else {
+            // Give the app a moment to finish its first draw, then start (or resume) the suggested workout.
+            web.postDelayed({ web.evaluateJavascript("window.__ironStart && window.__ironStart('$a')", null) }, 250)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        IronWidgets.refreshAll(this)
     }
 
     private fun mimeFor(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
@@ -138,5 +173,11 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun isApp(): Boolean = true
+
+        /** The app's weekly summary, for the home-screen widgets. */
+        @JavascriptInterface
+        fun widget(json: String) {
+            IronWidgets.save(applicationContext, json)
+        }
     }
 }

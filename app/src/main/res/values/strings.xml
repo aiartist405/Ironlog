@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Ironlog</string>
+    <string name="w_start_label">Ironlog · Start workout</string>
+    <string name="w_start_desc">One tap starts your suggested next workout</string>
+    <string name="w_summary_label">Ironlog · Weekly summary</string>
+    <string name="w_summary_desc">Streak, workouts this week and what\'s next</string>
+    <string name="w_dash_label">Ironlog · Dashboard</string>
+    <string name="w_dash_desc">Your week at a glance with suggestions and your latest PB</string>
 </resources>
